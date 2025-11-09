@@ -3,10 +3,13 @@ import subprocess
 import uuid
 import os
 import time
+import psutil
 from .models import VM
 
 TEMPLATE_PATH = "/var/lib/libvirt/images/windows-template.qcow2"
 VM_IMAGES_DIR = "/var/lib/libvirt/images/"
+NOVNC_PATH = "/usr/share/novnc/"
+
 
 def get_conn():
     """Open libvirt connection."""
@@ -16,8 +19,32 @@ def get_conn():
     return conn
 
 
+def ensure_websockify(port=6000, vnc_port=5900, novnc_path=NOVNC_PATH):
+    """Ensure websockify is running to proxy VNC -> noVNC."""
+    for proc in psutil.process_iter(attrs=['cmdline']):
+        try:
+            cmd = proc.info['cmdline']
+            if cmd and 'websockify' in cmd and str(port) in cmd:
+                print(f"✅ websockify already running on port {port}")
+                return
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    print(f"⚙️  Starting websockify proxy on port {port} -> {vnc_port}")
+    try:
+        subprocess.Popen([
+            'websockify',
+            '--web', novnc_path,
+            str(port),
+            f'localhost:{vnc_port}'
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f"🌐 noVNC proxy started on http://127.0.0.1:{port}/vnc.html")
+    except Exception as e:
+        print(f"⚠️  Failed to start websockify: {e}")
+
+
 def create_vm(user):
-    """Create a new VM from template for the given user and start a noVNC proxy."""
+    """Create a new VM from template for the given user and start noVNC proxy."""
     conn = get_conn()
 
     # --- Find free VNC port ---
@@ -88,7 +115,6 @@ def create_vm(user):
         dom.create()
         print(f"🖥️  VM '{name}' started successfully on VNC port {port}")
     except libvirt.libvirtError as e:
-        # Clean up disk if VM failed to start
         if os.path.exists(disk_path):
             try:
                 os.remove(disk_path)
@@ -99,19 +125,10 @@ def create_vm(user):
         conn.close()
 
     # --- Start noVNC proxy automatically ---
-    novnc_port = port + 100  # offset for websockify
-    try:
-        subprocess.Popen([
-            'websockify',
-            '--web', '/usr/share/novnc/',
-            str(novnc_port),
-            f'localhost:{port}'
-        ])
-        print(f"🌐 Started noVNC proxy on http://127.0.0.1:{novnc_port}/vnc.html")
-    except Exception as e:
-        print(f"⚠️ Failed to start websockify for VM {name}: {e}")
+    novnc_port = port + 100  # offset
+    ensure_websockify(port=novnc_port, vnc_port=port)
 
-    # --- Wait a moment to ensure everything is ready ---
+    # --- Wait to ensure ready ---
     time.sleep(2)
 
     # --- Save VM record to database ---
