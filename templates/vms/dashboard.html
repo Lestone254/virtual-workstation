@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">My VM</h1>
+{% if vm %}
+<div class="bg-white p-6 rounded shadow">
+  <div class="flex justify-between mb-4">
+    <h2 class="text-xl">{{ vm.name }}</h2>
+    <span class="px-3 py-1 rounded text-sm {% if vm.status == 'running' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+      {{ vm.status }}
+    </span>
+  </div>
+  <div class="flex gap-2 mb-4">
+    <button hx-post="{% url 'vm_action' vm.id 'start' %}" hx-target="closest div" hx-swap="outerHTML"
+            class="px-4 py-2 bg-green-600 text-white rounded disabled:opacity-50" {% if vm.status == 'running' %}disabled{% endif %}>
+      Start
+    </button>
+    <button hx-post="{% url 'vm_action' vm.id 'stop' %}" hx-target="closest div" hx-swap="outerHTML"
+            class="px-4 py-2 bg-red-600 text-white rounded disabled:opacity-50" {% if vm.status != 'running' %}disabled{% endif %}>
+      Stop
+    </button>
+  </div>
+  {% if vm.status == 'running' %}
+  <button hx-get="{% url 'console' vm.vnc_port %}" hx-target="#console" hx-swap="innerHTML"
+          class="px-4 py-2 bg-blue-600 text-white rounded">
+    Open Console
+  </button>
+  <div id="console" class="mt-4 h-96 bg-black rounded overflow-hidden"></div>
+  {% endif %}
+</div>
+{% else %}
+<p class="bg-yellow-100 p-4 rounded">No VM assigned. Contact admin.</p>
+{% endif %}
+{% endblock %}
