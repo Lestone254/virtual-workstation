@@ -1,0 +1,33 @@
+{% load humanize %}
+{% load extra_filters %}
+<div class="p-4 text-white">
+    {% if recent_dm_rooms %}
+        {% for room in recent_dm_rooms %}
+            {% with other_user=room.participants.all|exclude_user:request.user|first %}
+                {% with last_msg=room.messages.last %}
+                <a href="{% url 'chat_room' room.id %}" class="block px-4 py-3 hover:bg-teal-700 rounded-md flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center text-lg font-bold">
+                        {{ other_user.username.0|upper }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium truncate">{{ other_user.get_full_name|default:other_user.username }}</p>
+                        <p class="text-sm text-gray-300 truncate">
+                            {% if last_msg.sender == request.user %}You:{% endif %} {{ last_msg.content|truncatechars:40 }}
+                        </p>
+                    </div>
+                    <div class="text-xs text-gray-400">
+                        {{ last_msg.timestamp|naturaltime }}
+                    </div>
+                </a>
+                {% endwith %}
+            {% endwith %}
+        {% endfor %}
+    {% else %}
+        <p class="text-center text-gray-400 py-8">No messages yet</p>
+    {% endif %}
+    <div class="mt-4 pt-4 border-t border-teal-600">
+        <a href="{% url 'room_list' %}" class="block text-center text-teal-200 hover:text-white font-medium">
+            View all messages
+        </a>
+    </div>
+</div>

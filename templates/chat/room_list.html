@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load extra_filters humanize %}
+
+{% block content %}
+
+<div class="container mx-auto p-6">
+  <h1 class="text-3xl font-bold mb-8 text-white">Chat Rooms</h1>
+  <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+    <h2 class="text-2xl font-semibold mb-4 text-white">Available Rooms</h2>
+    <ul class="space-y-2">
+      {% for room in rooms %}
+        <li>
+          <a href="{% url 'chat_room' room.id %}" class="block px-4 py-2 bg-gray-700 rounded-md text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">
+            {% if room.room_type == 'global' %}
+              Global Chat
+            {% else %}
+              {% with other_user=room.participants|exclude_user:request.user|first_user %}
+                DM with {{ other_user.get_full_name|default:other_user.username }}
+              {% endwith %}
+            {% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+
+```
+{% if users_for_dm.exists %}
+  <h2 class="text-2xl font-semibold mt-8 mb-4 text-white">Start New DM</h2>
+  <ul class="space-y-2">
+    {% for user in users_for_dm %}
+      <li>
+        <a href="{% url 'start_dm' user.id %}" class="block px-4 py-2 bg-gray-700 rounded-md text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">
+          Chat with {{ user.get_full_name|default:user.username }}
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+```
+
+  </div>
+</div>
+{% endblock %}

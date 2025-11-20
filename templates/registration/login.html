@@ -1,11 +1,32 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-md mx-auto bg-white p-8 rounded shadow">
-  <h2 class="text-2xl font-bold mb-6">Login</h2>
-  <form method="post">
+<div class="max-w-md mx-auto bg-gray-800 p-8 rounded-lg shadow-lg mt-12">
+  <h2 class="text-2xl font-bold mb-6 text-white">Login</h2>
+  <form method="post" class="space-y-6">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="w-full bg-blue-600 text-white p-2 rounded">Login</button>
+    <div>
+      <label for="{{ form.username.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">{{ form.username.label }}</label>
+      <input type="text" name="{{ form.username.name }}" id="{{ form.username.id_for_label }}" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:border-transparent transition duration-200 {% if form.username.errors %}border-red-500{% endif %}" placeholder="Enter your username" required>
+      {% if form.username.errors %}
+        <p class="mt-1 text-sm text-red-400">{{ form.username.errors.0 }}</p>
+      {% endif %}
+    </div>
+    <div>
+      <label for="{{ form.password.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">{{ form.password.label }}</label>
+      <input type="password" name="{{ form.password.name }}" id="{{ form.password.id_for_label }}" class="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:border-transparent transition duration-200 {% if form.password.errors %}border-red-500{% endif %}" placeholder="Enter your password" required>
+      {% if form.password.errors %}
+        <p class="mt-1 text-sm text-red-400">{{ form.password.errors.0 }}</p>
+      {% endif %}
+    </div>
+    {% if form.non_field_errors %}
+      <div class="p-3 bg-red-900 text-red-200 rounded-md">
+        {{ form.non_field_errors.0 }}
+      </div>
+    {% endif %}
+    <button type="submit" class="w-full bg-gradient-to-r from-blue-900 to-teal-500 text-white p-3 rounded-md hover:from-blue-800 hover:to-teal-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 focus:ring-offset-gray-800">Login</button>
   </form>
+  <p class="mt-4 text-center text-sm text-gray-400">
+    Forgot password? <a href="#" class="text-teal-400 hover:text-teal-300 underline">Click here</a>
+  </p>
 </div>
 {% endblock %}

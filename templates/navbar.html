@@ -1,18 +1,182 @@
-<nav class="bg-white shadow-sm border-b mb-6">
+{% load static %}
+{% load extra_filters %}
+
+<nav class="bg-linear-to-r from-blue-900 to-teal-500 shadow-md mb-6">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between h-16 items-center">
-      <div>
-        <a href="/" class="text-xl font-bold text-blue-600">VM Portal</a>
+      <div class="flex items-center">
+        <a href="/" class="flex items-center space-x-2 text-xl font-bold text-white hover:text-teal-100 transition-colors duration-200">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m6 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path>
+          </svg>
+          <span>VM Portal</span>
+        </a>
       </div>
-      <div class="flex items-center space-x-4">
-        <span class="text-sm text-gray-700">
-          {{ user.get_full_name|default:user.username }}
-        </span>
+
+      <div class="flex items-center space-x-4 md:space-x-6">
+        <!-- Navigation Menu -->
+        <div class="relative hidden md:block">
+          <button id="nav-menu-button" class="flex items-center space-x-2 text-white hover:text-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 rounded-md transition-colors duration-200" aria-expanded="false" aria-haspopup="true">
+            <span class="text-sm font-medium">Menu</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="nav-menu" class="absolute right-0 z-10 mt-2 w-48 origin-top-right bg-blue-800 rounded-md shadow-lg ring-1 ring-teal-500 ring-opacity-50 hidden" role="menu" aria-orientation="vertical" aria-labelledby="nav-menu-button">
+            <a href="/vms/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">My VMs</a>
+            <a href="{% url 'room_list' %}" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Chat</a>
+            <a href="/settings/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Settings</a>
+            <a href="/help/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Help</a>
+          </div>
+        </div>
+
+        <!-- Notifications Dropdown -->
+        <div class="relative hidden md:block">
+          <button id="notifications-button" class="relative text-white hover:text-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 rounded-md transition-colors duration-200" aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1 5h-4l-1-5zm0 0H9l-1 5H4l-1-5h5m1-3h6m-3-9a5 5 0 00-5 5v3h10v-3a5 5 0 00-5-5z"/>
+            </svg>
+            <!-- Badge updates every 10s -->
+            <div id="notifications-badge"
+                 hx-get="{% url 'unread_count' %}"
+                 hx-trigger="every 10s"
+                 hx-swap="innerHTML"
+                 class="absolute -top-1 -right-1"></div>
+          </button>
+
+          <div id="notifications-menu"
+               class="absolute right-0 z-10 mt-2 w-80 origin-top-right bg-blue-800 rounded-md shadow-lg ring-1 ring-teal-500 ring-opacity-50 hidden"
+               role="menu" aria-orientation="vertical" aria-labelledby="notifications-button"
+               hx-get="{% url 'notifications' %}"
+               hx-trigger="load delay:1s"
+               hx-swap="innerHTML">
+            <!-- Dynamically loaded -->
+          </div>
+        </div>
+
+        <!-- Messages Dropdown (Direct Messages) -->
+        <div class="relative hidden md:block">
+          <button id="messages-button" class="relative text-white hover:text-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 rounded-md transition-colors duration-200" aria-expanded="false" aria-haspopup="true" aria-label="Messages">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+            <!-- Unread DM count badge -->
+            <div id="messages-badge"
+                 hx-get="/unread-messages-count/"
+                 hx-trigger="every 10s"
+                 hx-swap="innerHTML"
+                 class="absolute -top-1 -right-1"></div>
+          </button>
+
+          <div id="messages-menu"
+               class="absolute right-0 z-10 mt-2 w-80 origin-top-right bg-blue-800 rounded-md shadow-lg ring-1 ring-teal-500 ring-opacity-50 hidden"
+               role="menu" aria-orientation="vertical" aria-labelledby="messages-button"
+               hx-get="/recent-messages/"
+               hx-trigger="load delay:1s"
+               hx-swap="innerHTML">
+            <!-- Recent DMs loaded here -->
+          </div>
+        </div>
+
+        <!-- User Menu -->
+        <div class="relative">
+          <button id="user-menu-button" class="flex items-center space-x-2 text-white hover:text-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 rounded-md transition-colors duration-200" aria-expanded="false" aria-haspopup="true">
+            <span class="text-sm font-medium">{{ user.get_full_name|default:user.username }}</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="user-menu" class="absolute right-0 z-10 mt-2 w-48 origin-top-right bg-blue-800 rounded-md shadow-lg ring-1 ring-teal-500 ring-opacity-50 hidden" role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button">
+            {% if user.is_staff %}
+              <a href="/admin-panel/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Admin Panel</a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="block px-4 py-2 text-sm text-red-300 hover:bg-teal-600 hover:text-red-100 transition-colors duration-200">Logout</a>
+          </div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <div class="md:hidden">
+          <button id="mobile-menu-button" class="text-white hover:text-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 rounded-md transition-colors duration-200" aria-expanded="false" aria-haspopup="true">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="md:hidden hidden">
+      <div class="px-2 pt-2 pb-3 space-y-1">
+        <a href="/vms/" class="block px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">My VMs</a>
+        <a href="{% url 'room_list' %}" class="block px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">Chat</a>
+
+        <a href="/notifications/" class="flex items-center px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1 5h-4l-1-5zm0 0H9l-1 5H4l-1-5h5m1-3h6m-3-9a5 5 0 00-5 5v3h10v-3a5 5 0 00-5-5z"/>
+          </svg>
+          Notifications
+          {% if unread_notifications|default:0 > 0 %} <span class="ml-auto text-red-300">({{ unread_notifications }})</span>{% endif %}
+        </a>
+
+        <a href="{% url 'room_list' %}" class="flex items-center px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+          Messages
+          {% if unread_messages|default:0 > 0 %} <span class="ml-auto text-red-300">({{ unread_messages }})</span>{% endif %}
+        </a>
+
+        <a href="/settings/" class="block px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">Settings</a>
+        <a href="/help/" class="block px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">Help</a>
         {% if user.is_staff %}
-          <a href="/admin-panel/" class="text-blue-600 hover:underline">Admin</a>
+          <a href="/admin-panel/" class="block px-3 py-2 rounded-md text-base font-medium text-teal-100 hover:bg-teal-600 hover:text-white">Admin Panel</a>
         {% endif %}
-        <a href="{% url 'logout' %}" class="text-red-600 hover:underline">Logout</a>
+        <a href="{% url 'logout' %}" class="block px-3 py-2 rounded-md text-base font-medium text-red-300 hover:bg-teal-600 hover:text-red-100">Logout</a>
       </div>
     </div>
   </div>
 </nav>
+
+<script>
+  // Toggle mobile menu
+  document.getElementById('mobile-menu-button')?.addEventListener('click', () => {
+    document.getElementById('mobile-menu').classList.toggle('hidden');
+  });
+
+  // Notifications dropdown
+  const notifBtn = document.getElementById('notifications-button');
+  const notifMenu = document.getElementById('notifications-menu');
+  if (notifBtn && notifMenu) {
+    notifBtn.addEventListener('click', () => notifMenu.classList.toggle('hidden'));
+    document.addEventListener('click', e => {
+      if (!notifBtn.contains(e.target) && !notifMenu.contains(e.target)) notifMenu.classList.add('hidden');
+    });
+  }
+
+  // Messages dropdown
+  const msgBtn = document.getElementById('messages-button');
+  const msgMenu = document.getElementById('messages-menu');
+  if (msgBtn && msgMenu) {
+    msgBtn.addEventListener('click', () => msgMenu.classList.toggle('hidden'));
+    document.addEventListener('click', e => {
+      if (!msgBtn.contains(e.target) && !msgMenu.contains(e.target)) msgMenu.classList.add('hidden');
+    });
+  }
+
+  // Nav menu dropdown
+  const navBtn = document.getElementById('nav-menu-button');
+  const navMenu = document.getElementById('nav-menu');
+  if (navBtn && navMenu) {
+    navBtn.addEventListener('click', () => navMenu.classList.toggle('hidden'));
+    document.addEventListener('click', e => {
+      if (!navBtn.contains(e.target) && !navMenu.contains(e.target)) navMenu.classList.add('hidden');
+    });
+  }
+
+  // User menu dropdown
+  const userBtn = document.getElementById('user-menu-button');
+  const userMenu = document.getElementById('user-menu');
+  if (userBtn && userMenu) {
+    userBtn.addEventListener('click', () => userMenu.classList.toggle('hidden'));
+    document.addEventListener('click', e => {
+      if (!userBtn.contains(e.target) && !userMenu.contains(e.target)) userMenu.classList.add('hidden');
+    });
+  }
+</script>

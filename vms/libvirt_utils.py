@@ -1,3 +1,4 @@
+# vms/libvirt_utils.py
 import libvirt
 import subprocess
 import uuid
@@ -8,80 +9,68 @@ from .models import VM
 
 TEMPLATE_PATH = "/var/lib/libvirt/images/windows-template.qcow2"
 VM_IMAGES_DIR = "/var/lib/libvirt/images/"
-NOVNC_PATH = "/usr/share/novnc/"
-
+NOVNC_WEB_DIR = "/usr/share/novnc"
 
 def get_conn():
-    """Open libvirt connection."""
+    """Use system session → root + virbr0 + stable"""
     conn = libvirt.open('qemu:///system')
     if conn is None:
-        raise RuntimeError("Failed to connect to libvirt (qemu:///system)")
+        raise RuntimeError("Failed to connect to libvirt (qemu:///system). Is libvirtd running?")
     return conn
 
-
-def ensure_websockify(port=6000, vnc_port=5900, novnc_path=NOVNC_PATH):
-    """Ensure websockify is running to proxy VNC -> noVNC."""
-    for proc in psutil.process_iter(attrs=['cmdline']):
+def ensure_websockify(vnc_port):
+    current_user = os.getlogin()
+    for proc in psutil.process_iter(['cmdline', 'username']):
         try:
-            cmd = proc.info['cmdline']
-            if cmd and 'websockify' in cmd and str(port) in cmd:
-                print(f"✅ websockify already running on port {port}")
+            cmd = ' '.join(proc.info['cmdline'] or [])
+            user = proc.info['username']
+            if 'websockify' in cmd and '6080' in cmd and str(vnc_port) in cmd and user == current_user:
                 return
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+        except:
             continue
 
-    print(f"⚙️  Starting websockify proxy on port {port} -> {vnc_port}")
-    try:
-        subprocess.Popen([
-            'websockify',
-            '--web', novnc_path,
-            str(port),
-            f'localhost:{vnc_port}'
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print(f"🌐 noVNC proxy started on http://127.0.0.1:{port}/vnc.html")
-    except Exception as e:
-        print(f"⚠️  Failed to start websockify: {e}")
-
+    print(f"Starting websockify: 6080 → localhost:{vnc_port}")
+    subprocess.Popen([
+        'websockify',
+        '--web', NOVNC_WEB_DIR,
+        '6080',
+        f'localhost:{vnc_port}'
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
 
 def create_vm(user):
-    """Create a new VM from template for the given user and start noVNC proxy."""
     conn = get_conn()
 
-    # --- Find free VNC port ---
-    port = 5900
-    while VM.objects.filter(vnc_port=port).exists():
-        port += 1
+    # --- VNC Port ---
+    vnc_port = 5900
+    while VM.objects.filter(vnc_port=vnc_port).exists():
+        vnc_port += 1
 
-    # --- VM name and disk path ---
+    # --- VM Name & Disk ---
     name = f"vm-{user.username}-{uuid.uuid4().hex[:6]}"
     disk_path = os.path.join(VM_IMAGES_DIR, f"{name}.qcow2")
 
-    # --- Validate template ---
+    # --- Validate Template ---
     if not os.path.exists(TEMPLATE_PATH):
         raise RuntimeError(f"Template not found: {TEMPLATE_PATH}")
-    if not os.access(TEMPLATE_PATH, os.R_OK):
-        raise RuntimeError(f"Template not readable: {TEMPLATE_PATH}")
 
-    # --- Create QCOW2 disk with backing file ---
+    # --- Create Disk ---
     try:
-        result = subprocess.run([
-            'qemu-img', 'create',
-            '-f', 'qcow2',
-            '-F', 'qcow2',
-            '-b', TEMPLATE_PATH,
-            disk_path
+        subprocess.run([
+            'qemu-img', 'create', '-f', 'qcow2',
+            '-F', 'qcow2', '-b', TEMPLATE_PATH, disk_path
         ], check=True, capture_output=True, text=True)
-        print("✅ qemu-img success:", result.stdout)
     except subprocess.CalledProcessError as e:
-        raise RuntimeError(f"❌ Failed to create VM disk: {e.stderr.strip()}")
+        raise RuntimeError(f"qemu-img failed: {e.stderr}")
 
-    # --- Define libvirt domain XML ---
+    # --- XML: KVM + default network ---
     xml = f"""<domain type='kvm'>
       <name>{name}</name>
-      <memory unit='MiB'>8192</memory>
-      <vcpu>4</vcpu>
+      <memory unit='MiB'>4096</memory>
+      <vcpu>2</vcpu>
       <os>
         <type arch='x86_64'>hvm</type>
+        <boot dev='hd'/>
       </os>
       <features>
         <acpi/>
@@ -93,52 +82,41 @@ def create_vm(user):
       </features>
       <clock offset='localtime'/>
       <devices>
+        <emulator>/usr/bin/qemu-system-x86_64</emulator>
         <disk type='file' device='disk'>
           <driver name='qemu' type='qcow2'/>
           <source file='{disk_path}'/>
           <target dev='vda' bus='virtio'/>
         </disk>
         <interface type='network'>
-            <source network='default'/>
-            <model type='virtio'/>
+          <source network='default'/>
+          <model type='virtio'/>
         </interface>
-        <graphics type='vnc' port='{port}' autoport='no' listen='0.0.0.0'/>
+        <graphics type='vnc' port='{vnc_port}' listen='0.0.0.0'/>
         <console type='pty'/>
       </devices>
     </domain>"""
 
-    # --- Define and start VM ---
+    # --- Start VM ---
     try:
         dom = conn.defineXML(xml)
-        if dom is None:
-            raise RuntimeError("Failed to define VM XML")
+        if not dom:
+            raise RuntimeError("Failed to define VM")
         dom.create()
-        print(f"🖥️  VM '{name}' started successfully on VNC port {port}")
+        print(f"VM '{name}' STARTED on VNC {vnc_port}")
     except libvirt.libvirtError as e:
         if os.path.exists(disk_path):
-            try:
-                os.remove(disk_path)
-            except OSError:
-                pass
-        raise RuntimeError(f"❌ Failed to start VM: {e}")
+            os.remove(disk_path)
+        raise RuntimeError(f"VM failed to start: {e.get_error_message()}")
     finally:
         conn.close()
 
-    # --- Start noVNC proxy automatically ---
-    novnc_port = port + 100  # offset
-    ensure_websockify(port=novnc_port, vnc_port=port)
+    # --- Start noVNC ---
+    ensure_websockify(vnc_port)
 
-    # --- Wait to ensure ready ---
-    time.sleep(2)
-
-    # --- Save VM record to database ---
+    # --- Save ---
     vm = VM.objects.create(
-        user=user,
-        name=name,
-        vnc_port=port,
-        disk_path=disk_path,
-        status='running'
+        user=user, name=name, vnc_port=vnc_port,
+        disk_path=disk_path, status='running'
     )
-
-    print(f"💾 VM record saved: {vm.name}")
     return vm

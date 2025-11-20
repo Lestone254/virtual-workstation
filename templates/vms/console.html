@@ -1,5 +1,8 @@
-<iframe 
-  src="/static/novnc/vnc.html?autoconnect=true&resize=scale&host=127.0.0.1&port={{ port }}" 
-  class="w-full h-screen border-0" 
-  allowfullscreen>
-</iframe>
+<!-- templates/vms/console.html -->
+<div class="w-full h-96 bg-black rounded-lg overflow-hidden shadow-lg">
+  <iframe 
+    src="http://127.0.0.1:6080/vnc_lite.html?host=127.0.0.1&port=6080&autoconnect=true&resize=scale" 
+    class="w-full h-96 border-0" 
+    allowfullscreen>
+  </iframe>
+</div>

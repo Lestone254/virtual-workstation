@@ -1,33 +1,157 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">My VM</h1>
-{% if vm %}
-<div class="bg-white p-6 rounded shadow">
-  <div class="flex justify-between mb-4">
-    <h2 class="text-xl">{{ vm.name }}</h2>
-    <span class="px-3 py-1 rounded text-sm {% if vm.status == 'running' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
-      {{ vm.status }}
-    </span>
+<div class="container mx-auto p-6">
+  <h1 class="text-3xl font-bold mb-8 text-white">My Dashboard</h1>
+  
+  <!-- Tabs Navigation (always visible) -->
+  <div class="mb-8 border-b border-gray-700">
+    <ul class="flex space-x-6 -mb-px">
+      <li>
+        <button id="overview-tab" class="px-4 py-2 font-medium text-teal-400 border-b-2 border-teal-400 hover:text-teal-300 transition-colors duration-200">Overview</button>
+      </li>
+      <li>
+        <button id="billing-tab" class="px-4 py-2 font-medium text-gray-400 hover:text-teal-300 border-b-2 border-transparent hover:border-teal-400 transition-colors duration-200">Billing & Earnings</button>
+      </li>
+      <li>
+        <button id="metrics-tab" class="px-4 py-2 font-medium text-gray-400 hover:text-teal-300 border-b-2 border-transparent hover:border-teal-400 transition-colors duration-200">Metrics</button>
+      </li>
+      <li>
+        <button id="chat-tab" class="px-4 py-2 font-medium text-gray-400 hover:text-teal-300 border-b-2 border-transparent hover:border-teal-400 transition-colors duration-200">Support Chat</button>
+      </li>
+    </ul>
   </div>
-  <div class="flex gap-2 mb-4">
-    <button hx-post="{% url 'vm_action' vm.id 'start' %}" hx-target="closest div" hx-swap="outerHTML"
-            class="px-4 py-2 bg-green-600 text-white rounded disabled:opacity-50" {% if vm.status == 'running' %}disabled{% endif %}>
-      Start
-    </button>
-    <button hx-post="{% url 'vm_action' vm.id 'stop' %}" hx-target="closest div" hx-swap="outerHTML"
-            class="px-4 py-2 bg-red-600 text-white rounded disabled:opacity-50" {% if vm.status != 'running' %}disabled{% endif %}>
-      Stop
-    </button>
+
+  <!-- Tab Contents -->
+  <div id="overview" class="tab-content">
+    <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+      {% if vm %}
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-semibold text-white">{{ vm.name }}</h2>
+          <span class="px-4 py-1 rounded-full text-sm font-medium {% if vm.status == 'running' %}bg-green-600 text-green-100{% else %}bg-red-600 text-red-100{% endif %}">
+            {{ vm.status | capfirst }}
+          </span>
+        </div>
+        <div class="flex gap-4 mb-6">
+          <button hx-post="{% url 'vm_action' vm.id 'start' %}" hx-target="closest .bg-gray-800" hx-swap="outerHTML"
+                  class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200" {% if vm.status == 'running' %}disabled{% endif %}>
+            Start
+          </button>
+          <button hx-post="{% url 'vm_action' vm.id 'stop' %}" hx-target="closest .bg-gray-800" hx-swap="outerHTML"
+                  class="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200" {% if vm.status != 'running' %}disabled{% endif %}>
+            Stop
+          </button>
+        </div>
+        {% if vm.status == 'running' %}
+          <button hx-get="{% url 'console' vm.vnc_port %}" 
+              hx-target="#console" 
+              hx-swap="innerHTML"
+              class="px-6 py-2 bg-gradient-to-r from-blue-900 to-teal-500 text-white rounded-md hover:from-blue-800 hover:to-teal-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-300 focus:ring-offset-2 focus:ring-offset-gray-800">
+            Open Console
+          </button>
+          <div id="console" class="mt-6 h-96 bg-gray-900 rounded-lg overflow-hidden border border-gray-700"></div>
+        {% endif %}
+      {% else %}
+        <p class="text-yellow-200 mb-4">No VM assigned yet. Contact admin to get started.</p>
+        <a href="/request-vm/" class="px-6 py-2 bg-gradient-to-r from-blue-900 to-teal-500 text-white rounded-md hover:from-blue-800 hover:to-teal-400 transition-all duration-200">Request a VM</a>
+      {% endif %}
+    </div>
   </div>
-  {% if vm.status == 'running' %}
-  <button hx-get="{% url 'console' vm.vnc_port %}" hx-target="#console" hx-swap="innerHTML"
-          class="px-4 py-2 bg-blue-600 text-white rounded">
-    Open Console
-  </button>
-  <div id="console" class="mt-4 h-96 bg-black rounded overflow-hidden"></div>
-  {% endif %}
+
+  <div id="billing" class="tab-content hidden">
+    <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+      <h2 class="text-2xl font-semibold mb-4 text-white">Billing & Earnings</h2>
+      {% if vm %}
+        <p class="text-gray-400 mb-4">Track your VM usage costs and potential earnings (e.g., from shared resources).</p>
+        <!-- Placeholder for billing data; integrate with actual models/views -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Current Balance</h3>
+            <p class="text-2xl text-white">$0.00</p>
+          </div>
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Monthly Usage</h3>
+            <p class="text-2xl text-white">$15.75</p>
+          </div>
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Earnings This Month</h3>
+            <p class="text-2xl text-white">$0.00</p>
+          </div>
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Next Billing Date</h3>
+            <p class="text-2xl text-white">Dec 1, 2023</p>
+          </div>
+        </div>
+      {% else %}
+        <p class="text-gray-400 mb-4">No billing information available until a VM is assigned.</p>
+        <a href="/request-vm/" class="px-6 py-2 bg-gradient-to-r from-blue-900 to-teal-500 text-white rounded-md hover:from-blue-800 hover:to-teal-400 transition-all duration-200">Request a VM</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="metrics" class="tab-content hidden">
+    <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+      <h2 class="text-2xl font-semibold mb-4 text-white">Weekly Metrics</h2>
+      {% if vm %}
+        <p class="text-gray-400 mb-4">Compare target vs. current metrics (e.g., messages/logs processed).</p>
+        <!-- Placeholder for metrics; use charts or actual data -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Target Messages This Week</h3>
+            <p class="text-2xl text-white">500</p>
+          </div>
+          <div class="p-4 bg-gray-700 rounded-md">
+            <h3 class="text-lg font-medium text-teal-300">Current Messages This Week</h3>
+            <p class="text-2xl text-white">320</p>
+          </div>
+        </div>
+        <div class="mt-6">
+          <!-- Placeholder for a progress bar or chart -->
+          <div class="w-full bg-gray-600 rounded-full h-4">
+            <div class="bg-teal-500 h-4 rounded-full" style="width: 64%;"></div>
+          </div>
+          <p class="text-sm text-gray-400 mt-2">64% of target achieved</p>
+        </div>
+      {% else %}
+        <p class="text-gray-400 mb-4">Metrics will be available once a VM is assigned and in use.</p>
+        <a href="/request-vm/" class="px-6 py-2 bg-gradient-to-r from-blue-900 to-teal-500 text-white rounded-md hover:from-blue-800 hover:to-teal-400 transition-all duration-200">Request a VM</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="chat" class="tab-content hidden">
+    <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+      <h2 class="text-2xl font-semibold mb-4 text-white">Support Chat Room</h2>
+      <p class="text-gray-400 mb-4">Connect with admins or other users for support.</p>
+      <!-- Placeholder for chat integration; e.g., embed a chat widget or use HTMX for real-time updates -->
+      <div id="chat-messages" class="h-64 bg-gray-700 rounded-md p-4 overflow-y-auto mb-4">
+        <!-- Sample messages -->
+        <p class="text-gray-300 mb-2"><span class="font-bold text-teal-400">Admin:</span> Welcome! How can we help?</p>
+      </div>
+      <form class="flex gap-2">
+        <input type="text" placeholder="Type your message..." class="flex-grow px-4 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-300">
+        <button type="submit" class="px-4 py-2 bg-teal-500 text-white rounded-md hover:bg-teal-400 transition-colors duration-200">Send</button>
+      </form>
+    </div>
+  </div>
 </div>
-{% else %}
-<p class="bg-yellow-100 p-4 rounded">No VM assigned. Contact admin.</p>
-{% endif %}
+
+<script>
+  // Simple tab switching (vanilla JS)
+  const tabs = document.querySelectorAll('button[id$="-tab"]');
+  const contents = document.querySelectorAll('.tab-content');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => {
+        t.classList.remove('text-teal-400', 'border-teal-400');
+        t.classList.add('text-gray-400', 'border-transparent');
+      });
+      tab.classList.add('text-teal-400', 'border-teal-400');
+      tab.classList.remove('text-gray-400', 'border-transparent');
+      contents.forEach(c => c.classList.add('hidden'));
+      document.getElementById(tab.id.replace('-tab', '')).classList.remove('hidden');
+    });
+  });
+  // Default to overview
+  document.getElementById('overview-tab').click();
+</script>
 {% endblock %}

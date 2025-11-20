@@ -1,0 +1,15 @@
+<!-- notifications/dropdown.html (partial) -->
+<div class="px-4 py-2 text-sm font-medium text-teal-100 border-b border-teal-600">Notifications</div>
+{% if notifications %}
+  {% for notification in notifications %}
+    <a href="{% url 'chat_room' notification.message.room.id %}" class="flex px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200" role="menuitem" tabindex="-1" hx-post="{% url 'mark_read' notification.id %}" hx-swap="none">
+      <div>
+        <p class="font-medium">New message from {{ notification.message.sender.username }}</p>
+        <p class="text-xs text-gray-400">{{ notification.message.content|truncatechars:50 }}</p>
+      </div>
+    </a>
+  {% endfor %}
+{% else %}
+  <p class="px-4 py-2 text-sm text-gray-400">No new notifications</p>
+{% endif %}
+<a href="#" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200 border-t border-teal-600" hx-post="{% url 'mark_all_read' %}" hx-swap="none" role="menuitem" tabindex="-1">Mark all as read</a>

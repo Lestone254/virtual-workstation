@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load extra_filters humanize %}
+
+{% block content %}
+
+<div class="container mx-auto p-6">
+  <h1 class="text-3xl font-bold mb-8 text-white">
+    {% if room.room_type == 'global' %}
+      Global Chat
+    {% else %}
+      {% with other_user=room.participants|exclude_user:request.user|first_user %}
+        DM with {{ other_user.get_full_name|default:other_user.username }}
+      {% endwith %}
+    {% endif %}
+  </h1>
+
+  <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+    <div id="messages-container" class="h-96 overflow-y-auto mb-4 bg-gray-900 rounded-lg p-4 space-y-4"
+         hx-get="{% url 'new_messages' room.id %}?last_message_id={{ last_message_id }}"
+         hx-trigger="every 3s"
+         hx-swap="beforeend"
+         hx-indicator="#loading-indicator">
+      {% include "chat/messages.html" with messages=messages %}
+    </div>
+
+    <div id="loading-indicator" class="htmx-indicator text-gray-400 text-center mb-2 hidden">
+      Loading new messages...
+    </div>
+
+    <form id="message-form" hx-post="{% url 'chat_room' room.id %}" hx-target="#messages-container" hx-swap="beforeend" class="flex gap-2">
+      {{ form.content }}
+      <button type="submit" class="px-4 py-2 bg-teal-500 text-white rounded-md hover:bg-teal-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-teal-300">
+        Send
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Auto-scroll to bottom on new messages
+  const messagesContainer = document.getElementById('messages-container');
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+  document.addEventListener('htmx:afterSwap', (event) => {
+    if (event.detail.target.id === 'messages-container') {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+  });
+
+  // Submit on Enter (without Shift)
+  const form = document.getElementById('message-form');
+  const textarea = form.querySelector('textarea');
+  textarea.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+      textarea.value = '';
+    }
+  });
+
+  // Reset form after successful submit
+  form.addEventListener('htmx:afterRequest', (event) => {
+    if (event.detail.successful) {
+      textarea.value = '';
+    }
+  });
+</script>
+
+{% endblock %}

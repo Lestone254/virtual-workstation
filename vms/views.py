@@ -1,3 +1,4 @@
+# vms/views.py
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django_htmx.http import HttpResponseClientRefresh
@@ -30,7 +31,7 @@ def admin_panel(request):
 
 
 def _toggle_vm(vm, action):
-    conn = get_conn()
+    conn = get_conn()  # Uses qemu:///session → no root
     try:
         dom = conn.lookupByName(vm.name)
 
@@ -55,37 +56,55 @@ def _toggle_vm(vm, action):
         return False
 
     except libvirt.libvirtError as e:
-        raise RuntimeError(f"Libvirt error: {e}")
+        # Don't crash UI on libvirt error
+        print(f"Libvirt error: {e}")
+        raise RuntimeError(f"VM action failed: {e.get_error_message()}")
     finally:
-        conn.close()
+        try:
+            conn.close()
+        except:
+            pass
 
 
 @login_required
 def vm_action(request, pk, action):
     vm = get_object_or_404(VM, pk=pk, user=request.user)
-    deleted = _toggle_vm(vm, action)
+    try:
+        deleted = _toggle_vm(vm, action)
+    except Exception as e:
+        return HttpResponse(f"Error: {e}", status=500)
     return HttpResponseClientRefresh()
 
 
 @user_passes_test(lambda u: u.is_staff)
 def admin_vm_action(request, pk, action):
     vm = get_object_or_404(VM, pk=pk)
-    deleted = _toggle_vm(vm, action)
+    try:
+        deleted = _toggle_vm(vm, action)
+    except Exception as e:
+        return HttpResponse(f"Error: {e}", status=500)
+    if deleted:
+        return HttpResponseClientRefresh()
     return HttpResponseClientRefresh()
 
 
 @login_required
-def console_view(request, pk):
-    """View for connecting to a running VM via noVNC."""
-    vm = get_object_or_404(VM, pk=pk, user=request.user)
+def console_view(request, vnc_port):
+    """
+    Show noVNC console for VM.
+    Uses websockify on 6080 → localhost:vnc_port
+    """
+    vm = get_object_or_404(VM, vnc_port=vnc_port)
+    if vm.user != request.user and not request.user.is_staff:
+        return HttpResponse("Unauthorized", status=403)
 
-    # noVNC proxy port = vnc_port + 100
-    novnc_port = vm.vnc_port + 100
-    ensure_websockify(port=novnc_port, vnc_port=vm.vnc_port)
+    # Ensure websockify is running
+    ensure_websockify(vnc_port)
 
-    vnc_url = f"http://127.0.0.1:{novnc_port}/vnc.html?autoconnect=true"
-    context = {
+    # noVNC URL (uses vnc_lite.html → no package.json 404)
+    vnc_url = "http://127.0.0.1:6080/v(console.html?host=127.0.0.1&port=6080&autoconnect=true&resize=scale"
+
+    return render(request, "vms/console.html", {
         "vm": vm,
-        "vnc_url": vnc_url,
-    }
-    return render(request, "vms/console.html", context)
+        "vnc_url": vnc_url
+    })
