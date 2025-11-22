@@ -24,7 +24,7 @@
   <!-- Tab Contents -->
   <div id="overview" class="tab-content">
     <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
-      {% if vm %}
+      {% if user.vm %}
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-semibold text-white">{{ vm.name }}</h2>
           <span class="px-4 py-1 rounded-full text-sm font-medium {% if vm.status == 'running' %}bg-green-600 text-green-100{% else %}bg-red-600 text-red-100{% endif %}">

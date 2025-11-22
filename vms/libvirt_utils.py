@@ -7,7 +7,7 @@ import time
 import psutil
 from .models import VM
 
-TEMPLATE_PATH = "/var/lib/libvirt/images/windows-template.qcow2"
+TEMPLATE_PATH = "/var/lib/libvirt/images/win-ml-template.qcow2"
 VM_IMAGES_DIR = "/var/lib/libvirt/images/"
 NOVNC_WEB_DIR = "/usr/share/novnc"
 
@@ -66,8 +66,8 @@ def create_vm(user):
     # --- XML: KVM + default network ---
     xml = f"""<domain type='kvm'>
       <name>{name}</name>
-      <memory unit='MiB'>4096</memory>
-      <vcpu>2</vcpu>
+      <memory unit='MiB'>2048</memory>
+      <vcpu>1</vcpu>
       <os>
         <type arch='x86_64'>hvm</type>
         <boot dev='hd'/>

@@ -108,3 +108,8 @@ def console_view(request, vnc_port):
         "vm": vm,
         "vnc_url": vnc_url
     })
+
+@login_required
+def my_vms_view(request):
+    vm = VM.objects.filter(user=request.user).first()
+    return render(request, 'vms/my_vms.html', {'vm': vm})

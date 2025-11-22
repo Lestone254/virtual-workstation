@@ -21,7 +21,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
           <div id="nav-menu" class="absolute right-0 z-10 mt-2 w-48 origin-top-right bg-blue-800 rounded-md shadow-lg ring-1 ring-teal-500 ring-opacity-50 hidden" role="menu" aria-orientation="vertical" aria-labelledby="nav-menu-button">
-            <a href="/vms/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">My VMs</a>
+            <a href="{% url 'my_vms' %}" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">My VMs</a>
             <a href="{% url 'room_list' %}" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Chat</a>
             <a href="/settings/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Settings</a>
             <a href="/help/" class="block px-4 py-2 text-sm text-teal-100 hover:bg-teal-600 hover:text-white transition-colors duration-200">Help</a>

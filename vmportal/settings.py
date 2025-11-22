@@ -54,6 +54,7 @@ MIDDLEWARE = [
 
     # HTMX Middleware
     'django_htmx.middleware.HtmxMiddleware',
+    'chatroom.middleware.no_redirect_for_htmx.HtmxLoginRequiredMiddleware',
 ]
 
 if DEBUG:

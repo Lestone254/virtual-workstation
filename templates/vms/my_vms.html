@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Virtual Machine{% endblock %}
+
+{% block content %}
+
+<div class="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-teal-900 py-12 px-4">
+  <div class="max-w-7xl mx-auto">
+<!-- Header -->
+<div class="text-center mb-12">
+  <h1 class="text-4xl font-bold text-white mb-4">My Virtual Machine</h1>
+  <p class="text-teal-200 text-lg">Control and access your personal VM</p>
+</div>
+
+{% if user.vm %}
+  {% with vm=user.vm %}
+  <!-- VM Card with Controls -->
+  <div class="bg-white/10 backdrop-blur-md border border-teal-500/30 rounded-2xl shadow-2xl overflow-hidden mb-8">
+    <div class="bg-gradient-to-r from-blue-900/50 to-teal-600/50 px-8 py-6 border-b border-teal-500/30">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white">{{ vm.name }}</h2>
+          <p class="text-teal-200 text-sm mt-1">VNC Port: <span class="font-mono font-bold">{{ vm.vnc_port }}</span></p>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="px-5 py-2 rounded-full text-sm font-bold
+                       {% if vm.status == 'running' %}bg-green-600/30 text-green-300 ring-2 ring-green-500/50
+                       {% else %}bg-red-600/30 text-red-300 ring-2 ring-red-500/50{% endif %}">
+            {% if vm.status == 'running' %}● Running{% else %}⦿ Stopped{% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-8 bg-black/30">
+      <div class="flex flex-wrap gap-4 mb-8">
+        <!-- Start Button -->
+        <button hx-post="{% url 'vm_action' vm.id 'start' %}"
+                hx-target="#vm-controls"
+                hx-swap="outerHTML"
+                class="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold rounded-xl hover:from-green-500 hover:to-emerald-500 transform hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+                {% if vm.status == 'running' %}disabled{% endif %}>
+          <svg class="w-6 h-6 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-6.718-3.884A1 1 0 007 8.056v7.888a1 1 0 001.034.972l6.718-3.884a1 1 0 000-1.728z"/>
+          </svg>
+          Start VM
+        </button>
+
+        <!-- Stop Button -->
+        <button hx-post="{% url 'vm_action' vm.id 'stop' %}"
+                hx-target="#vm-controls"
+                hx-swap="outerHTML"
+                class="px-8 py-4 bg-gradient-to-r from-red-600 to-pink-600 text-white font-bold rounded-xl hover:from-red-500 hover:to-pink-500 transform hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+                {% if vm.status != 'running' %}disabled{% endif %}>
+          <svg class="w-6 h-6 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z M9 10a1 1 0 011-1h4a1 1 0 110 2h-4a1 1 0 01-1-1z"/>
+          </svg>
+          Stop VM
+        </button>
+
+        <div class="flex-1"></div>
+
+        <button onclick="document.documentElement.requestFullscreen()"
+                class="px-6 py-4 bg-white/10 hover:bg-white/20 text-white font-medium rounded-xl transition backdrop-blur">
+          <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 0h-4m4 0l-5-5"/>
+          </svg>
+          Fullscreen
+        </button>
+      </div>
+
+      <div id="vm-controls">
+        <!-- Live Console -->
+        <div class="bg-black rounded-xl shadow-2xl overflow-hidden border-4 border-teal-500/40 ring-4 ring-teal-500/20">
+         <button 
+            hx-get="{% url 'console' vm.vnc_port %}" 
+            hx-target="#console" 
+            hx-swap="innerHTML"
+            class="px-4 py-2 bg-blue-600 text-white rounded">
+            Open Console
+        </button>
+
+<div id="console" class="mt-4 h-96 bg-black rounded overflow-hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endwith %}
+
+{% else %}
+  <!-- No VM Assigned -->
+  <div class="text-center py-20">
+    <div class="text-8xl mb-8">🖥️</div>
+    <h2 class="text-3xl font-bold text-white mb-4">No VM Assigned Yet</h2>
+    <p class="text-xl text-gray-400 mb-8">Your virtual machine will appear here once an admin assigns one to you.</p>
+    <a href="mailto:admin@yourdomain.com" class="inline-block px-8 py-4 bg-gradient-to-r from-teal-500 to-blue-600 text-white font-bold text-lg rounded-xl hover:from-teal-400 hover:to-blue-500 transform hover:scale-105 transition shadow-xl">
+      Contact Admin
+    </a>
+  </div>
+{% endif %}
+  </div>
+</div>
+{% endblock %}
