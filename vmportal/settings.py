@@ -13,7 +13,12 @@ SECRET_KEY = 'django-insecure-mb#gj&er$267mggbwvf8dqnk@5rqu)^%4lpn_jv5ekr!-cp8to
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'unmodern-merri-irretraceably.ngrok-free.dev']
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://unmodern-merri-irretraceably.ngrok-free.dev',
+    # You can add more trusted domains if you're using other environments
+]
 
 
 # Application definition
